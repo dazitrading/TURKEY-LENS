@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0E2A33" />
+<title>Turkey Lens — Traducteur</title>
+<link rel="manifest" href="manifest.json" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&family=Noto+Naskh+Arabic:wght@500;600&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#0E2A33;--surface:#13323D;--surface-2:#1B4250;
+    --cobalt:#2E7CC4;--turq:#39B7A8;--coral:#E2563D;
+    --cream:#F3EDE2;--muted:#9DB4BC;--line:rgba(243,237,226,.12);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bg);color:var(--cream);font-family:"Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  body{min-height:100dvh;padding:env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 24px)}
+  .wrap{max-width:560px;margin:0 auto}
+
+  header{padding:22px 4px 14px;display:flex;align-items:baseline;gap:10px}
+  header .mark{width:14px;height:14px;border-radius:3px;background:linear-gradient(135deg,var(--turq),var(--cobalt));box-shadow:0 0 0 4px rgba(57,183,168,.15)}
+  header h1{font-family:"Fraunces",serif;font-weight:600;font-size:1.5rem;letter-spacing:-.01em}
+  header span.sub{color:var(--muted);font-size:.8rem;margin-left:auto}
+
+  /* Onglets */
+  .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:5px;margin-bottom:16px}
+  .tab{padding:11px;border-radius:10px;text-align:center;font-weight:600;color:var(--muted);cursor:pointer;border:0;background:none;font-family:inherit;font-size:.95rem}
+  .tab.on{background:var(--surface-2);color:var(--cream)}
+
+  .screen{display:none}
+  .screen.on{display:block}
+
+  /* Capture photo */
+  .capture{position:relative;border:1px solid var(--line);border-radius:18px;overflow:hidden;
+    background:repeating-linear-gradient(45deg,rgba(46,124,196,.06) 0 10px,transparent 10px 20px),var(--surface);
+    aspect-ratio:4/3;display:grid;place-items:center;text-align:center}
+  .capture .hint{padding:24px;color:var(--muted)}
+  .capture .hint b{display:block;color:var(--cream);font-family:"Fraunces",serif;font-size:1.15rem;margin-bottom:6px}
+  .capture img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .corner{position:absolute;width:22px;height:22px;border:2px solid var(--turq);opacity:.8}
+  .corner.tl{top:12px;left:12px;border-right:0;border-bottom:0}
+  .corner.tr{top:12px;right:12px;border-left:0;border-bottom:0}
+  .corner.bl{bottom:12px;left:12px;border-right:0;border-top:0}
+  .corner.br{bottom:12px;right:12px;border-left:0;border-top:0}
+
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  button.act{font-family:inherit;font-size:1rem;font-weight:600;border:0;border-radius:14px;padding:15px;cursor:pointer;color:var(--cream)}
+  .btn-cam{background:var(--coral)}
+  .btn-gal{background:var(--surface-2);border:1px solid var(--line)}
+  button:active{transform:translateY(1px)}
+  button:disabled{opacity:.5}
+  input[type=file]{display:none}
+
+  /* Parler */
+  .langpick{display:flex;gap:8px;margin-bottom:10px}
+  .langpick button{flex:1;padding:9px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font-weight:600;font-family:inherit;cursor:pointer}
+  .langpick button.on{background:var(--surface-2);color:var(--cream);border-color:var(--turq)}
+  .composer{position:relative}
+  textarea{width:100%;min-height:96px;resize:vertical;background:var(--surface);border:1px solid var(--line);border-radius:14px;color:var(--cream);font-family:inherit;font-size:1.05rem;padding:14px 52px 14px 14px;line-height:1.5}
+  textarea::placeholder{color:var(--muted)}
+  .mic{position:absolute;right:10px;bottom:10px;width:38px;height:38px;border-radius:50%;border:0;background:var(--surface-2);color:var(--cream);font-size:1.1rem;cursor:pointer}
+  .mic.rec{background:var(--coral);animation:pulse 1s infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(226,86,61,.5)}50%{box-shadow:0 0 0 8px rgba(226,86,61,0)}}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+  .chip{padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--cream);font-size:.85rem;cursor:pointer;font-family:inherit}
+  .send{width:100%;margin-top:10px;background:var(--coral);color:var(--cream);font-weight:600;font-size:1rem;border:0;border-radius:14px;padding:15px;cursor:pointer;font-family:inherit}
+
+  .status{margin-top:14px;text-align:center;color:var(--muted);font-size:.9rem;min-height:20px}
+  .spinner{display:inline-block;width:15px;height:15px;border:2px solid var(--line);border-top-color:var(--turq);border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px;margin-right:7px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .card{margin-top:16px;background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+  .card .badge{display:inline-block;margin:14px 14px 0;padding:4px 11px;border-radius:999px;background:rgba(57,183,168,.16);color:var(--turq);font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+  .block{padding:14px 16px;border-top:1px solid var(--line)}
+  .block:first-of-type{border-top:0}
+  .block .lbl{font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:5px;display:flex;align-items:center;gap:8px}
+  .block .val{font-size:1.05rem;line-height:1.5}
+  .block.tr .val{color:var(--muted);font-style:italic}
+  .block.dar .val{font-family:"Noto Naskh Arabic",serif;font-size:1.35rem;direction:rtl;text-align:right;line-height:1.7}
+  .block.fr .val{color:var(--cream)}
+  .block.notes{background:rgba(46,124,196,.08)}
+  .block.notes .val{font-size:.95rem}
+  /* Bloc turc a montrer au commercant : mis en avant */
+  .block.show-tr{background:rgba(57,183,168,.1)}
+  .block.show-tr .val{font-family:"Fraunces",serif;font-size:1.8rem;color:var(--cream);line-height:1.3}
+  .speak{margin-left:auto;background:var(--turq);color:#06222a;border:0;border-radius:8px;padding:4px 10px;font-weight:600;cursor:pointer;font-family:inherit;font-size:.8rem}
+
+  .err{margin-top:16px;background:rgba(226,86,61,.12);border:1px solid rgba(226,86,61,.4);color:#F6C4B9;border-radius:14px;padding:14px 16px;font-size:.92rem}
+
+  .history{margin-top:28px}
+  .history h2{font-family:"Fraunces",serif;font-weight:500;font-size:1.05rem;color:var(--muted);margin:0 4px 10px;display:flex;justify-content:space-between;align-items:center}
+  .history h2 button{font-size:.78rem;font-weight:500;background:none;color:var(--muted);padding:4px 6px;text-decoration:underline;border:0;cursor:pointer;font-family:inherit}
+  .hist-item{display:flex;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;cursor:pointer}
+  .hist-item img{width:44px;height:44px;border-radius:8px;object-fit:cover;flex:0 0 auto}
+  .hist-item .ar{font-family:"Noto Naskh Arabic",serif;direction:rtl;font-size:1.05rem;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+
+  footer{margin-top:26px;text-align:center;color:var(--muted);font-size:.74rem;line-height:1.6}
+  @media (prefers-reduced-motion:reduce){.spinner,.mic.rec{animation:none}button:active{transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="mark"></span>
+    <h1>Turkey Lens</h1>
+    <span class="sub">TR · الدارجة · FR</span>
+  </header>
+
+  <div class="tabs">
+    <button class="tab on" data-screen="photo">Photo</button>
+    <button class="tab" data-screen="parler">Parler</button>
+  </div>
+
+  <!-- ÉCRAN PHOTO -->
+  <section class="screen on" id="screen-photo">
+    <div class="capture" id="capture">
+      <span class="corner tl"></span><span class="corner tr"></span>
+      <span class="corner bl"></span><span class="corner br"></span>
+      <div class="hint" id="hint">
+        <b>Photographie le texte turc</b>
+        Menu, panneau, étiquette, prix… traduit en darija et français.
+      </div>
+      <img id="preview" alt="" hidden />
+    </div>
+    <div class="actions">
+      <button class="act btn-cam" id="btnCam">Caméra</button>
+      <button class="act btn-gal" id="btnGal">Galerie</button>
+    </div>
+    <input type="file" id="fileCam" accept="image/*" capture="environment" />
+    <input type="file" id="fileGal" accept="image/*" />
+  </section>
+
+  <!-- ÉCRAN PARLER -->
+  <section class="screen" id="screen-parler">
+    <div class="langpick">
+      <button class="on" data-lang="darija">الدارجة</button>
+      <button data-lang="fr">Français</button>
+    </div>
+    <div class="composer">
+      <textarea id="phrase" placeholder="اكتب ولا دوي… مثلا: بشحال هادشي؟"></textarea>
+      <button class="mic" id="mic" title="Dicter">🎤</button>
+    </div>
+    <div class="chips" id="chips"></div>
+    <button class="send" id="btnSend">Traduire en turc</button>
+  </section>
+
+  <div class="status" id="status"></div>
+  <div id="result"></div>
+
+  <section class="history" id="historyBox" hidden>
+    <h2>Historique <button id="btnClear">Vider</button></h2>
+    <div id="historyList"></div>
+  </section>
+
+  <footer>
+    Les requêtes passent par ton relais privé.<br/>
+    Historique stocké uniquement sur ce téléphone.
+  </footer>
+</div>
+
+<script>
+  // === CONFIG : colle l'URL /exec de ton deploiement Apps Script ===
+  const RELAY_URL = "https://script.google.com/macros/s/AKfycbzbJovYxUmSyliAqnSKQy8p2V7tnUkLoKVZ0B8NQFdURDId3xNIxQ821y4UmQVI2StZ/exec";
+
+  const $ = id => document.getElementById(id);
+  const HIST_KEY = "turkeylens_history";
+  let inputLang = "darija";
+
+  /* ---------- Onglets ---------- */
+  document.querySelectorAll(".tab").forEach(t=>{
+    t.onclick = () => {
+      document.querySelectorAll(".tab").forEach(x=>x.classList.remove("on"));
+      t.classList.add("on");
+      document.querySelectorAll(".screen").forEach(s=>s.classList.remove("on"));
+      $("screen-"+t.dataset.screen).classList.add("on");
+      $("result").innerHTML=""; setStatus(false,"");
+    };
+  });
+
+  /* ---------- Choix langue (mode Parler) ---------- */
+  const presets = {
+    fr: ["C'est combien ?","Où sont les toilettes ?","Est-ce halal ?","Trop cher, moins cher svp","Merci beaucoup"],
+    darija: ["بشحال هادشي؟","فين كاينين الطواليت؟","واش هادشي حلال؟","غالي بزاف، نقّص شوية","شكرا بزاف"]
+  };
+  document.querySelectorAll(".langpick button").forEach(b=>{
+    b.onclick = () => {
+      inputLang = b.dataset.lang;
+      document.querySelectorAll(".langpick button").forEach(x=>x.classList.remove("on"));
+      b.classList.add("on");
+      $("phrase").placeholder = inputLang==="darija" ? "اكتب ولا دوي… مثلا: بشحال هادشي؟" : "Écris ou dicte… ex : C'est combien ?";
+      $("phrase").style.direction = inputLang==="darija" ? "rtl":"ltr";
+      renderChips();
+    };
+  });
+  function renderChips(){
+    $("chips").innerHTML = presets[inputLang]
+      .map(p=>`<button class="chip">${p}</button>`).join("");
+    document.querySelectorAll(".chip").forEach(c=>{
+      c.onclick = () => { $("phrase").value = c.textContent; sendPhrase(); };
+    });
+  }
+  renderChips();
+  $("phrase").style.direction = "rtl";
+
+  /* ---------- Dictée (Web Speech API) ---------- */
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recog;
+  $("mic").onclick = () => {
+    if(!SR){ alert("La dictée n'est pas supportée par ce navigateur (utilise Chrome Android)."); return; }
+    if(recog){ recog.stop(); return; }
+    recog = new SR();
+    recog.lang = inputLang==="darija" ? "ar-MA" : "fr-FR";
+    recog.interimResults = false;
+    $("mic").classList.add("rec");
+    recog.onresult = e => { $("phrase").value = e.results[0][0].transcript; };
+    recog.onend = () => { $("mic").classList.remove("rec"); recog = null; };
+    recog.onerror = () => { $("mic").classList.remove("rec"); recog = null; };
+    recog.start();
+  };
+
+  /* ---------- Synthèse vocale (lire le turc) ---------- */
+  function speak(text){
+    if(!window.speechSynthesis) return;
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "tr-TR";
+    const v = speechSynthesis.getVoices().find(x=>x.lang && x.lang.toLowerCase().startsWith("tr"));
+    if(v) u.voice = v;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  }
+
+  /* ---------- Envoi PHRASE ---------- */
+  $("btnSend").onclick = sendPhrase;
+  async function sendPhrase(){
+    const text = $("phrase").value.trim();
+    if(!text) return;
+    if(!RELAY_URL){ showError("RELAY_URL est vide. Colle l'URL Apps Script dans index.html."); return; }
+    $("result").innerHTML=""; setStatus(true,"Traduction en turc…"); $("btnSend").disabled=true;
+    try{
+      const res = await fetch(RELAY_URL,{ method:"POST", body: JSON.stringify({ mode:"phrase", text }) });
+      const data = await res.json();
+      setStatus(false,"");
+      if(data.error){ showError(data.error); return; }
+      renderPhrase(data);
+    }catch(err){
+      setStatus(false,""); showError("Échec de connexion au relais. Vérifie l'URL.");
+    }finally{ $("btnSend").disabled=false; }
+  }
+
+  function renderPhrase(d){
+    const esc = s => (s||"").replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+    let html = '<div class="card">';
+    html += '<span class="badge">à montrer / dire</span>';
+    if(d.turc) html += `<div class="block show-tr"><div class="lbl">Türkçe <button class="speak" data-tts="${esc(d.turc)}">🔊 Écouter</button></div><div class="val">${esc(d.turc)}</div></div>`;
+    if(d.prononciation) html += `<div class="block fr"><div class="lbl">Prononciation</div><div class="val">${esc(d.prononciation)}</div></div>`;
+    if(d.francais) html += `<div class="block tr"><div class="lbl">Français</div><div class="val">${esc(d.francais)}</div></div>`;
+    html += '</div>';
+    $("result").innerHTML = html;
+    const sp = $("result").querySelector(".speak");
+    if(sp) sp.onclick = () => speak(sp.dataset.tts);
+  }
+
+  /* ---------- Mode PHOTO ---------- */
+  $("btnCam").onclick = () => $("fileCam").click();
+  $("btnGal").onclick = () => $("fileGal").click();
+  $("fileCam").onchange = e => handleFile(e.target.files[0]);
+  $("fileGal").onchange = e => handleFile(e.target.files[0]);
+
+  async function handleFile(file){
+    if(!file) return;
+    if(!RELAY_URL){ showError("RELAY_URL est vide. Colle l'URL Apps Script dans index.html."); return; }
+    $("result").innerHTML="";
+    const dataUrl = await compress(file,1280,0.8);
+    $("hint").hidden=true; $("preview").src=dataUrl; $("preview").hidden=false;
+    setStatus(true,"Lecture du texte turc…");
+    [$("btnCam"),$("btnGal")].forEach(b=>b.disabled=true);
+    try{
+      const base64 = dataUrl.split(",")[1];
+      const res = await fetch(RELAY_URL,{ method:"POST", body: JSON.stringify({ mode:"image", image:base64, mediaType:"image/jpeg" }) });
+      const data = await res.json();
+      setStatus(false,"");
+      if(data.error){ showError(data.error); return; }
+      renderResult(data); saveHistory(data, dataUrl);
+    }catch(err){
+      setStatus(false,""); showError("Échec de connexion au relais. Vérifie l'URL et le déploiement.");
+    }finally{ [$("btnCam"),$("btnGal")].forEach(b=>b.disabled=false); }
+  }
+
+  function compress(file,maxSide,quality){
+    return new Promise((resolve,reject)=>{
+      const img=new Image(), reader=new FileReader();
+      reader.onload=()=>{img.src=reader.result}; reader.onerror=reject;
+      img.onload=()=>{
+        let {width:w,height:h}=img;
+        if(Math.max(w,h)>maxSide){const r=maxSide/Math.max(w,h);w=Math.round(w*r);h=Math.round(h*r);}
+        const c=document.createElement("canvas"); c.width=w; c.height=h;
+        c.getContext("2d").drawImage(img,0,0,w,h);
+        resolve(c.toDataURL("image/jpeg",quality));
+      };
+      img.onerror=reject; reader.readAsDataURL(file);
+    });
+  }
+
+  function renderResult(d){
+    const esc = s => (s||"").replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+    let html='<div class="card">';
+    if(d.type) html+=`<span class="badge">${esc(d.type)}</span>`;
+    if(d.darija)    html+=`<div class="block dar"><div class="lbl">الدارجة</div><div class="val">${esc(d.darija)}</div></div>`;
+    if(d.francais)  html+=`<div class="block fr"><div class="lbl">Français</div><div class="val">${esc(d.francais)}</div></div>`;
+    if(d.original_tr) html+=`<div class="block tr"><div class="lbl">Türkçe</div><div class="val">${esc(d.original_tr)}</div></div>`;
+    if(d.notes)     html+=`<div class="block notes"><div class="lbl">Bon à savoir</div><div class="val">${esc(d.notes)}</div></div>`;
+    html+='</div>';
+    $("result").innerHTML=html;
+  }
+
+  function showError(msg){ $("result").innerHTML=`<div class="err">${msg}</div>`; }
+  function setStatus(loading,msg){ $("status").innerHTML = loading ? `<span class="spinner"></span>${msg}` : msg; }
+
+  /* ---------- Historique (localStorage, protégé) ---------- */
+  function loadHistory(){ try{return JSON.parse(localStorage.getItem(HIST_KEY))||[]}catch(e){return[]} }
+  function saveHistory(d,thumb){
+    try{ const l=loadHistory(); l.unshift({d,thumb,t:Date.now()}); localStorage.setItem(HIST_KEY,JSON.stringify(l.slice(0,20))); }catch(e){}
+    renderHistory();
+  }
+  function renderHistory(){
+    const list=loadHistory();
+    $("historyBox").hidden = list.length===0;
+    $("historyList").innerHTML = list.map((it,i)=>
+      `<div class="hist-item" data-i="${i}"><img src="${it.thumb}" alt="" /><div class="ar">${(it.d.darija||it.d.francais||"").replace(/[<>]/g,"")}</div></div>`).join("");
+    document.querySelectorAll(".hist-item").forEach(el=>{
+      el.onclick=()=>{ const it=loadHistory()[+el.dataset.i]; if(!it)return;
+        document.querySelector('.tab[data-screen="photo"]').click();
+        $("hint").hidden=true; $("preview").src=it.thumb; $("preview").hidden=false;
+        renderResult(it.d); window.scrollTo({top:0,behavior:"smooth"}); };
+    });
+  }
+  $("btnClear").onclick=()=>{ try{localStorage.removeItem(HIST_KEY)}catch(e){} renderHistory(); };
+  renderHistory();
+</script>
+</body>
+</html>
